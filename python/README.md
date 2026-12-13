@@ -178,6 +178,35 @@ result = client.send_sync("Runtime.evaluate", {"expression": "1+1"})
 client.close_sync()
 ```
 
+#### Connect with a browser WebSocket URL
+
+Pass the complete browser-level `ws://` or `wss://` URL as `ws_url` when it is already available. This skips the `/json/version` lookup used by the host-and-port example. Keep URLs that grant browser access in a secret environment variable and out of command lines and logs.
+
+```python
+import asyncio
+import os
+
+from publicbrowser import CdpClient
+
+
+async def main():
+    try:
+        client = await CdpClient.connect(ws_url=os.environ["BROWSER_CDP_URL"])
+    except Exception as error:
+        raise SystemExit(f"CDP connection failed ({type(error).__name__})") from None
+
+    try:
+        version = await client.send("Browser.getVersion")
+        print(version["product"])
+    finally:
+        await client.close()
+
+
+asyncio.run(main())
+```
+
+For example, [Cloudbrowser's virtual browser guide](https://cloudbrowser.tv/virtual-browser#virtual-browser-automation) shows where to copy the browser CDP URL and explains the access it grants. Use the CDP URL for `BROWSER_CDP_URL`.
+
 ## MCP Coexistence
 
 When the MCP server and Python scripts need to run at the same time, add `--script` to the MCP config. `Chrome.connect()` handles the rest — each script works in its own tab, MCP tabs are never touched.
